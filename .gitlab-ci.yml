@@ -1,0 +1,31 @@
+
+stages:
+  - deploy
+
+default:
+  tags:
+    - shell
+
+live_deploy:
+  stage: deploy
+  
+  script:
+    - echo "Deploying to testing environment"
+    - CHANGED_FILES=$(git diff --name-only ${CI_COMMIT_BEFORE_SHA:-HEAD~1} $CI_COMMIT_SHA)
+    - |
+      for file in $CHANGED_FILES; do
+        if [ -f "$file" ]; then
+          echo "Uploading $file"
+          lftp -e "
+            set ssl:verify-certificate no;
+            set ftp:passive-mode true;
+            open $FTP_HOST
+            user $FTP_USER $FTP_PASS
+            put $file -o $FTP_PATH/$file
+            bye
+          "
+        fi
+      done
+  
+  only:
+    - main
